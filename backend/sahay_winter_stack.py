@@ -126,7 +126,7 @@ class SahayWinterStack(Stack):
             runtime=lambda_.Runtime.PYTHON_3_12,
             handler="doc_parser.handler",
             code=lambda_code,
-            timeout=Duration.seconds(60),
+            timeout=Duration.seconds(90),
             memory_size=512,
             environment={
                 "JOBS_TABLE_NAME": jobs_table.table_name,
@@ -142,7 +142,7 @@ class SahayWinterStack(Stack):
             runtime=lambda_.Runtime.PYTHON_3_12,
             handler="scheme_matcher.handler",
             code=lambda_code,
-            timeout=Duration.seconds(60),
+            timeout=Duration.seconds(90),
             memory_size=512,
             environment={
                 "JOBS_TABLE_NAME": jobs_table.table_name,

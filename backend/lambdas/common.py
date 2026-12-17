@@ -3,8 +3,12 @@
 from __future__ import annotations
 
 import base64
+import binascii
 import json
+import math
 import os
+import random
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
@@ -13,9 +17,18 @@ from typing import Any
 
 import boto3
 
-PRIMARY_GEMINI_MODEL = "gemini-2.5-flash"
-FALLBACK_GEMINI_MODEL = "gemini-2.5-flash-lite"
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+FALLBACK_MODELS = [
+    "gemini-3.5-flash-lite",
+    "gemini-3.6-flash",
+    "gemini-3.8-flash",
+    "gemini-3.1-flash-lite",
+]
 GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
+TRANSIENT_HTTP_CODES = {429, 500, 502, 503, 504}
+PASS1_TIMEOUT_SECONDS = 12.0
+PASS2_TIMEOUT_SECONDS = 15.0
+DEFAULT_TOTAL_BUDGET_SECONDS = 75.0
 
 _dynamodb_resource = None
 
@@ -42,15 +55,31 @@ def decimal_default(obj: Any) -> Any:
 
 
 def to_dynamodb_safe(value: Any) -> Any:
-    """Recursively convert Python floats into Decimal(str(val)) for DynamoDB."""
+    """Recursively convert floats to Decimal and strip None values for DynamoDB."""
     if isinstance(value, bool):
         return value
     if isinstance(value, float):
+        if not math.isfinite(value):
+            return None
         return Decimal(str(value))
     if isinstance(value, dict):
-        return {k: to_dynamodb_safe(v) for k, v in value.items()}
+        cleaned: dict[str, Any] = {}
+        for k, v in value.items():
+            if v is None:
+                continue
+            safe_v = to_dynamodb_safe(v)
+            if safe_v is not None:
+                cleaned[str(k)] = safe_v
+        return cleaned
     if isinstance(value, list):
-        return [to_dynamodb_safe(item) for item in value]
+        items: list[Any] = []
+        for item in value:
+            if item is None:
+                continue
+            safe_item = to_dynamodb_safe(item)
+            if safe_item is not None:
+                items.append(safe_item)
+        return items
     return value
 
 
@@ -67,15 +96,29 @@ def json_response(status_code: int, body: Any) -> dict[str, Any]:
 
 
 def parse_json_body(event: dict[str, Any]) -> dict[str, Any]:
-    """Parse JSON body from an API Gateway v2 event, handling base64 encoding."""
+    """Parse JSON body from an API Gateway v2 event, handling base64 and UTF-8."""
     raw_body = event.get("body")
     if not raw_body:
         return {}
-    if event.get("isBase64Encoded"):
-        raw_body = base64.b64decode(raw_body).decode("utf-8")
     if isinstance(raw_body, dict):
         return raw_body
-    parsed = json.loads(raw_body)
+
+    if event.get("isBase64Encoded"):
+        try:
+            decoded_bytes = base64.b64decode(raw_body)
+            raw_body = decoded_bytes.decode("utf-8")
+        except (binascii.Error, UnicodeDecodeError, ValueError) as exc:
+            raise ValueError(f"Unable to decode base64 UTF-8 request body: {exc}") from exc
+    elif isinstance(raw_body, (bytes, bytearray)):
+        try:
+            raw_body = bytes(raw_body).decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise ValueError(f"Request body must be valid UTF-8: {exc}") from exc
+
+    text = str(raw_body).strip()
+    if not text:
+        return {}
+    parsed = json.loads(text)
     if not isinstance(parsed, dict):
         raise ValueError("Request JSON body must be an object.")
     return parsed
@@ -94,20 +137,31 @@ def _strip_json_fences(text: str) -> str:
     return cleaned
 
 
+def _build_model_chain() -> list[str]:
+    """Build deduplicated failover list starting with GEMINI_MODEL env var."""
+    primary = (
+        os.environ.get("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip()
+        or DEFAULT_GEMINI_MODEL
+    )
+    chain: list[str] = [primary]
+    for candidate in FALLBACK_MODELS:
+        if candidate not in chain:
+            chain.append(candidate)
+    return chain
+
+
 def _call_gemini_model(
     model: str,
     api_key: str,
     parts: list[dict[str, Any]],
-    temperature: float = 0.2,
-    timeout: int = 45,
+    timeout: float = PASS1_TIMEOUT_SECONDS,
 ) -> dict[str, Any]:
-    """Invoke a single Gemini generateContent model and parse its JSON text response."""
+    """Invoke a single Gemini generateContent model and parse its JSON response."""
     url = f"{GEMINI_API_BASE}/{model}:generateContent"
     payload = {
         "contents": [{"parts": parts}],
         "generationConfig": {
             "responseMimeType": "application/json",
-            "temperature": temperature,
         },
     }
     req = urllib.request.Request(
@@ -135,43 +189,97 @@ def _call_gemini_model(
     return json.loads(_strip_json_fences(text))
 
 
-def call_gemini_json(
+def call_gemini_json_with_meta(
     parts: list[dict[str, Any]],
-    temperature: float = 0.2,
-    timeout: int = 45,
-) -> dict[str, Any]:
-    """Call Gemini 2.5 Flash for strict JSON, falling back to Flash-Lite on 429/5xx."""
+    pass1_timeout: float = PASS1_TIMEOUT_SECONDS,
+    pass2_timeout: float = PASS2_TIMEOUT_SECONDS,
+    total_budget: float = DEFAULT_TOTAL_BUDGET_SECONDS,
+) -> tuple[dict[str, Any], str]:
+    """Rotate rapidly across distinct Gemini models in 2 passes within a wall-clock budget.
+
+    Pass 1: 1 attempt per distinct model (timeout=12s); immediately advances on transient errors
+            and excludes 404 models from Pass 2.
+    Pass 2: 1 retry per surviving model (timeout=15s) if Pass 1 exhausted all models.
+    """
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key:
         raise RuntimeError("GEMINI_API_KEY environment variable is not configured.")
 
-    try:
-        return _call_gemini_model(
-            model=PRIMARY_GEMINI_MODEL,
-            api_key=api_key,
-            parts=parts,
-            temperature=temperature,
-            timeout=timeout,
-        )
-    except urllib.error.HTTPError as exc:
-        if exc.code == 429 or 500 <= exc.code < 600:
-            return _call_gemini_model(
-                model=FALLBACK_GEMINI_MODEL,
-                api_key=api_key,
-                parts=parts,
-                temperature=temperature,
-                timeout=timeout,
+    model_chain = _build_model_chain()
+    start_time = time.monotonic()
+    errors: list[str] = []
+    surviving_models: list[str] = []
+
+    def _run_pass(
+        models: list[str], timeout_sec: float, pass_label: str, track_survivors: bool
+    ) -> tuple[dict[str, Any], str] | None:
+        for idx, model in enumerate(models):
+            elapsed = time.monotonic() - start_time
+            remaining = total_budget - elapsed
+            if remaining <= 1.0:
+                raise RuntimeError(
+                    f"Gemini failover budget ({total_budget:.0f}s) exhausted: {'; '.join(errors)}"
+                )
+
+            call_timeout = min(timeout_sec, max(1.0, remaining))
+            try:
+                result = _call_gemini_model(
+                    model=model,
+                    api_key=api_key,
+                    parts=parts,
+                    timeout=call_timeout,
+                )
+                return result, model
+            except urllib.error.HTTPError as exc:
+                err_body = exc.read().decode("utf-8", errors="replace")[:220]
+                errors.append(f"{model}({pass_label}): HTTP {exc.code} ({err_body})")
+
+                if exc.code == 404:
+                    # Drop 404 model from Pass 2 and advance immediately.
+                    continue
+                if exc.code not in TRANSIENT_HTTP_CODES:
+                    raise RuntimeError(
+                        f"Gemini API non-retryable HTTP {exc.code} on {model}: {err_body}"
+                    ) from exc
+                if track_survivors:
+                    surviving_models.append(model)
+            except (urllib.error.URLError, TimeoutError) as exc:
+                errors.append(f"{model}({pass_label}): {type(exc).__name__} ({exc})")
+                if track_survivors:
+                    surviving_models.append(model)
+
+            has_more_after = idx < len(models) - 1 or (
+                track_survivors and len(surviving_models) > 0
             )
-        error_body = exc.read().decode("utf-8", errors="replace")
-        raise RuntimeError(
-            f"Gemini API HTTP {exc.code}: {error_body[:500]}"
-        ) from exc
-    except urllib.error.URLError as exc:
-        # Network/transient failure on primary: attempt fallback once
-        return _call_gemini_model(
-            model=FALLBACK_GEMINI_MODEL,
-            api_key=api_key,
-            parts=parts,
-            temperature=temperature,
-            timeout=timeout,
-        )
+            if has_more_after:
+                delay = random.uniform(0.5, 1.0)
+                if (time.monotonic() - start_time + delay) < total_budget:
+                    time.sleep(delay)
+        return None
+
+    # Pass 1: rapid rotation across all distinct models
+    p1 = _run_pass(model_chain, pass1_timeout, "p1", track_survivors=True)
+    if p1 is not None:
+        return p1
+
+    # Pass 2: retry surviving models if budget remains
+    if surviving_models and (total_budget - (time.monotonic() - start_time)) > 2.0:
+        p2 = _run_pass(surviving_models, pass2_timeout, "p2", track_survivors=False)
+        if p2 is not None:
+            return p2
+
+    raise RuntimeError(
+        f"All Gemini failover models failed ({len(errors)} attempts): {'; '.join(errors)}"
+    )
+
+
+def call_gemini_json(
+    parts: list[dict[str, Any]],
+    total_budget: float = DEFAULT_TOTAL_BUDGET_SECONDS,
+) -> dict[str, Any]:
+    """Backward-compatible wrapper returning only the parsed Gemini JSON object."""
+    parsed, _model = call_gemini_json_with_meta(
+        parts=parts,
+        total_budget=total_budget,
+    )
+    return parsed
