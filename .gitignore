@@ -221,3 +221,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# AWS CDK & Node & Python explicit exclusions
+.env
+cdk.out/
+**/cdk.out/
+__pycache__/
+*.pyc
+node_modules/
+.venv/
+
