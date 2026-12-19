@@ -122,6 +122,29 @@ def _profile_from_intake_hints(hints: dict[str, Any]) -> dict[str, str]:
     )
 
 
+def _build_doc_parser_prompt(intake_hints: Any) -> str:
+    """Append structured voice/visual intake_hints context to DOC_PARSER_PROMPT when present."""
+    if not isinstance(intake_hints, dict) or not intake_hints:
+        return DOC_PARSER_PROMPT
+
+    hint_lines: list[str] = []
+    for key in ("source", "role", "need", "district", "state", "transcript"):
+        val = str(intake_hints.get(key) or "").strip()
+        if val:
+            hint_lines.append(f"- {key}: {val}")
+    if not hint_lines:
+        return DOC_PARSER_PROMPT
+
+    return (
+        f"{DOC_PARSER_PROMPT}\n"
+        "Additional structured citizen intake context (use this together with the attached image; "
+        "if the image text is stylized or low-contrast, extract district, state, occupation, category, "
+        "and summary from this intake context accurately):\n"
+        + "\n".join(hint_lines)
+        + "\n"
+    )
+
+
 def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
     """Download uploaded document from S3, parse via Gemini (with intake_hints fallback), and update DynamoDB."""
     detail = event.get("detail") or {}
@@ -143,17 +166,19 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
     mime_type = _detect_mime_type(key, s3_obj.get("ContentType"), file_bytes)
     b64_payload = base64.b64encode(file_bytes).decode("utf-8")
 
+    prompt_text = _build_doc_parser_prompt(intake_hints)
+
     try:
         raw_profile, model_used = call_gemini_json_with_meta(
             parts=[
-                {"text": DOC_PARSER_PROMPT},
+                {"text": prompt_text},
                 {"inline_data": {"mime_type": mime_type, "data": b64_payload}},
             ],
         )
         parsed_profile = _normalize_profile(raw_profile)
         parser_source = f"gemini:{model_used}"
 
-        # Enrich any blank location/occupation fields from structured intake_hints if present
+        # Enrich any blank fields from structured intake_hints if present
         if isinstance(intake_hints, dict) and intake_hints:
             if not parsed_profile["state"] and intake_hints.get("state"):
                 parsed_profile["state"] = str(intake_hints["state"]).strip()
@@ -161,6 +186,12 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
                 parsed_profile["district"] = str(intake_hints["district"]).strip()
             if not parsed_profile["occupation"] and intake_hints.get("role"):
                 parsed_profile["occupation"] = str(intake_hints["role"]).strip()
+            if not parsed_profile["document_type"]:
+                source = str(intake_hints.get("source") or "").strip()
+                if source == "voice":
+                    parsed_profile["document_type"] = "Citizen Voice Intake Statement"
+                elif source == "visual":
+                    parsed_profile["document_type"] = "Citizen Visual Intake Card"
     except Exception as exc:
         if isinstance(intake_hints, dict) and intake_hints:
             print(
