@@ -18,6 +18,7 @@ from aws_cdk import (
     aws_iam as iam,
     aws_lambda as lambda_,
     aws_s3 as s3,
+    aws_s3_deployment as s3_deployment,
     aws_stepfunctions as sfn,
     aws_stepfunctions_tasks as tasks,
 )
@@ -257,7 +258,46 @@ class SahayWinterStack(Stack):
             ),
         )
 
-        # 7. Stack Outputs
+        # 7. Frontend Static Hosting (Private S3 + Lambda Function URL over HTTPS)
+        frontend_bucket = s3.Bucket(
+            self,
+            "SahayFrontendBucket",
+            block_public_access=s3.BlockPublicAccess.BLOCK_ALL,
+            encryption=s3.BucketEncryption.S3_MANAGED,
+            enforce_ssl=True,
+            removal_policy=RemovalPolicy.DESTROY,
+            auto_delete_objects=True,
+        )
+
+        frontend_dist_dir = str(
+            Path(__file__).resolve().parent.parent / "frontend" / "dist"
+        )
+        s3_deployment.BucketDeployment(
+            self,
+            "SahayFrontendDeployment",
+            sources=[s3_deployment.Source.asset(frontend_dist_dir)],
+            destination_bucket=frontend_bucket,
+        )
+
+        frontend_host_fn = lambda_.Function(
+            self,
+            "FrontendHostFn",
+            runtime=lambda_.Runtime.PYTHON_3_12,
+            handler="frontend_host.handler",
+            code=lambda_code,
+            timeout=Duration.seconds(10),
+            memory_size=256,
+            environment={
+                "FRONTEND_BUCKET_NAME": frontend_bucket.bucket_name,
+            },
+        )
+        frontend_bucket.grant_read(frontend_host_fn)
+
+        frontend_url = frontend_host_fn.add_function_url(
+            auth_type=lambda_.FunctionUrlAuthType.NONE,
+        )
+
+        # 8. Stack Outputs
         CfnOutput(
             self,
             "ApiEndpointUrl",
@@ -275,4 +315,10 @@ class SahayWinterStack(Stack):
             "JobsTableName",
             value=jobs_table.table_name,
             description="DynamoDB table for Sahay.AI job state",
+        )
+        CfnOutput(
+            self,
+            "FrontendUrl",
+            value=frontend_url.url,
+            description="Lambda Function URL (HTTPS) for Sahay.AI frontend",
         )
