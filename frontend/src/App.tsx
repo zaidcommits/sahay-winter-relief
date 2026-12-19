@@ -14,11 +14,11 @@ import { Navbar } from "./components/Navbar";
 import { type AudioState, SchemeCard } from "./components/SchemeCard";
 import { WeatherBanner } from "./components/WeatherBanner";
 import { LANGUAGE_OPTIONS } from "./constants";
-import { useI18n } from "./i18n/translations";
+import { type Translations, useI18n } from "./i18n/translations";
 import { ColdWaveWatchPage } from "./pages/ColdWaveWatchPage";
 import { EmergencySheltersPage } from "./pages/EmergencySheltersPage";
 import type {
-  DemoPersona,
+  AssistedCitizenSubmission,
   IntakeHints,
   JobRecord,
   LanguageCode,
@@ -27,7 +27,6 @@ import type {
   SavedReliefEntry,
 } from "./types";
 import {
-  generatePersonaCertificateFile,
   generateVisualIntakeFile,
   generateVoiceIntakeFile,
 } from "./utils/demoCertificate";
@@ -116,6 +115,30 @@ function matchesFilter(scheme: ReliefScheme, filter: SchemeFilterKey): boolean {
   return String(scheme.category || "").toLowerCase() === filter;
 }
 
+function formatFriendlyError(rawMessage: string, t: Translations): string {
+  const lower = rawMessage.toLowerCase();
+  if (
+    lower.includes("failed to fetch") ||
+    lower.includes("networkerror") ||
+    lower.includes("load failed") ||
+    lower.includes("network request failed") ||
+    lower.includes("err_network")
+  ) {
+    return t.errConnection;
+  }
+  if (
+    lower.includes("internal server error") ||
+    lower.includes("500") ||
+    lower.includes("502") ||
+    lower.includes("503") ||
+    lower.includes("504") ||
+    lower.includes("timeout")
+  ) {
+    return t.errServer;
+  }
+  return rawMessage || t.errServer;
+}
+
 export function App() {
   const [route, setRoute] = useState<RoutePath>(() => parseHashRoute());
   const [language, setLanguage] = useState<LanguageCode>("en");
@@ -125,7 +148,9 @@ export function App() {
   const t = useI18n(language);
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [activePersonaId, setActivePersonaId] = useState<string | null>(null);
+  const [submittingSource, setSubmittingSource] = useState<
+    "voice" | "upload" | "visual" | "assisted" | null
+  >(null);
   const [isPreparingIntake, setIsPreparingIntake] = useState<boolean>(false);
   const [uploadPhase, setUploadPhase] = useState<
     "idle" | "requesting" | "uploading" | "polling"
@@ -216,7 +241,7 @@ export function App() {
     stopPolling();
     stopAudio();
     setSelectedFile(null);
-    setActivePersonaId(null);
+    setSubmittingSource(null);
     setIsPreparingIntake(false);
     setUploadPhase("idle");
     setJob(null);
@@ -315,7 +340,9 @@ export function App() {
           if (!isMountedRef.current) return;
           setActiveAudio(null);
           setAudioError(
-            err instanceof Error ? err.message : "Audio guide is temporarily unavailable."
+            err instanceof Error
+              ? formatFriendlyError(err.message, t)
+              : t.errServer
           );
         }
       };
@@ -382,6 +409,7 @@ export function App() {
       activeAudio,
       language,
       stopAudio,
+      t,
       t.audioPlayingHindiLabel,
       t.audioPlayingLabel,
     ]
@@ -429,13 +457,13 @@ export function App() {
           if (latest.status === "COMPLETED") {
             const elapsed = (Date.now() - startTimeMs) / 1000;
             setUploadPhase("idle");
-            setActivePersonaId(null);
+            setSubmittingSource(null);
             setRecentHistory((prev) => saveHistoryEntry(prev, latest, elapsed));
             return;
           }
           if (latest.status === "FAILED") {
             setUploadPhase("idle");
-            setActivePersonaId(null);
+            setSubmittingSource(null);
             return;
           }
           schedulePoll(jobId, startTimeMs);
@@ -494,31 +522,29 @@ export function App() {
       } catch (err) {
         if (!isMountedRef.current) return;
         setUploadPhase("idle");
-        setActivePersonaId(null);
-        setSubmitError(
-          err instanceof Error
-            ? err.message
-            : "We could not start this check. Please try again."
-        );
+        setSubmittingSource(null);
+        const raw = err instanceof Error ? err.message : "";
+        setSubmitError(formatFriendlyError(raw, t));
       }
     },
-    [language, schedulePoll, stopAudio, stopPolling]
+    [language, schedulePoll, stopAudio, stopPolling, t]
   );
 
   const handleSubmitFile = async () => {
     if (!selectedFile) return;
-    setActivePersonaId(null);
+    setSubmittingSource("upload");
     await runUploadPipeline(selectedFile, { source: "upload" }, language);
   };
 
   const handleSubmitVoice = async (transcript: string) => {
     const cleanTranscript = transcript.trim();
     if (!cleanTranscript) {
-      setSubmitError("Please speak or type your winter relief request first.");
+      setSubmitError(t.errValidationVoice);
       return;
     }
     try {
       setSubmitError(null);
+      setSubmittingSource("voice");
       setIsPreparingIntake(true);
       const voiceFile = await generateVoiceIntakeFile(cleanTranscript, language);
       if (!isMountedRef.current) return;
@@ -531,9 +557,9 @@ export function App() {
     } catch (err) {
       if (!isMountedRef.current) return;
       setIsPreparingIntake(false);
-      setSubmitError(
-        err instanceof Error ? err.message : "Failed to prepare voice request."
-      );
+      setSubmittingSource(null);
+      const raw = err instanceof Error ? err.message : "";
+      setSubmitError(formatFriendlyError(raw, t));
     }
   };
 
@@ -545,6 +571,7 @@ export function App() {
   }) => {
     try {
       setSubmitError(null);
+      setSubmittingSource("visual");
       setIsPreparingIntake(true);
       const visualFile = await generateVisualIntakeFile(params);
       if (!isMountedRef.current) return;
@@ -562,40 +589,67 @@ export function App() {
     } catch (err) {
       if (!isMountedRef.current) return;
       setIsPreparingIntake(false);
-      setSubmitError(
-        err instanceof Error ? err.message : "Failed to prepare visual card."
-      );
+      setSubmittingSource(null);
+      const raw = err instanceof Error ? err.message : "";
+      setSubmitError(formatFriendlyError(raw, t));
     }
   };
 
-  const handleSelectDemoPersona = async (persona: DemoPersona) => {
+  const handleSubmitAssisted = async (details: AssistedCitizenSubmission) => {
     try {
       setSubmitError(null);
-      setActivePersonaId(persona.id);
+      setSubmittingSource("assisted");
       setIsPreparingIntake(true);
-      const demoFile = await generatePersonaCertificateFile(persona);
+      const assistedFile = await generateVisualIntakeFile({
+        citizenName: details.name,
+        roleLabel: details.roleValue,
+        needLabel: details.needValue,
+        stateName: details.state,
+        districtHint: details.district,
+        note: details.note,
+      });
       if (!isMountedRef.current) return;
-      setSelectedFile(demoFile);
-      await runUploadPipeline(
-        demoFile,
-        {
-          source: "demo",
-          role: persona.occupation,
-          state: persona.state,
-          district: persona.district,
-        },
-        language
-      );
+      setSelectedFile(assistedFile);
+
+      const transcriptParts: string[] = [];
+      if (details.name) transcriptParts.push(`Citizen Name: ${details.name}`);
+      transcriptParts.push(`Role: ${details.roleValue}`);
+      transcriptParts.push(`Need: ${details.needValue}`);
+      if (details.district) transcriptParts.push(`District: ${details.district}`);
+      transcriptParts.push(`State: ${details.state}`);
+      if (details.note) transcriptParts.push(`Note: ${details.note}`);
+
+      const assistedHints: IntakeHints = {
+        source: "visual",
+        role: details.roleValue,
+        need: details.needValue,
+        state: details.state,
+        transcript: transcriptParts.join(" | "),
+      };
+      if (details.district) {
+        assistedHints.district = details.district;
+      }
+
+      await runUploadPipeline(assistedFile, assistedHints, language);
     } catch (err) {
       if (!isMountedRef.current) return;
       setIsPreparingIntake(false);
-      setActivePersonaId(null);
-      setSubmitError(
-        err instanceof Error
-          ? err.message
-          : "Failed to prepare sample profile."
-      );
+      setSubmittingSource(null);
+      const raw = err instanceof Error ? err.message : "";
+      setSubmitError(formatFriendlyError(raw, t));
     }
+  };
+
+  const handleRetryLastSubmission = async () => {
+    if (lastSubmissionRef.current) {
+      await runUploadPipeline(
+        lastSubmissionRef.current.file,
+        lastSubmissionRef.current.intakeHints,
+        language
+      );
+      return;
+    }
+    handleResetHome();
   };
 
   const handleRerunInNewLanguage = async () => {
@@ -711,10 +765,12 @@ export function App() {
                 onSubmitFile={handleSubmitFile}
                 onSubmitVoice={handleSubmitVoice}
                 onSubmitVisual={handleSubmitVisual}
-                onSelectDemoPersona={handleSelectDemoPersona}
-                isSubmitting={isPreparingIntake}
-                activePersonaId={activePersonaId}
+                onSubmitAssisted={handleSubmitAssisted}
+                isSubmitting={isPreparingIntake || isRunning}
+                submittingSource={submittingSource}
                 errorMessage={submitError}
+                onRetryLast={handleRetryLastSubmission}
+                canRetryLast={Boolean(lastSubmissionRef.current)}
                 recentHistory={recentHistory}
                 onLoadHistoryEntry={handleLoadHistoryEntry}
                 onClearHistory={handleClearHistory}
@@ -735,7 +791,8 @@ export function App() {
                     language={language}
                     job={job}
                     uploadPhase={uploadPhase === "idle" ? "polling" : uploadPhase}
-                    onRetry={handleResetHome}
+                    onRetry={handleRetryLastSubmission}
+                    onStartOver={handleResetHome}
                   />
 
                   {languageMismatch && (

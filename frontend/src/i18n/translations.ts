@@ -55,15 +55,35 @@ export interface Translations {
   roleFarmer: string;
   roleWorker: string;
   roleSenior: string;
-  roleStudent: string;
+  roleWidow: string;
+  roleHomeless: string;
   needFrost: string;
+  needBlanket: string;
   needShelter: string;
-  needHeating: string;
-  needPension: string;
-  demoHeading: string;
-  demoTapHint: string;
-  demoSubheading: string;
-  demoFootnote: string;
+  needPensionFuel: string;
+  assistedHeading: string;
+  assistedBadge: string;
+  assistedSubheading: string;
+  assistedNameLabel: string;
+  assistedNamePlaceholder: string;
+  assistedStateLabel: string;
+  assistedDistrictLabel: string;
+  assistedDistrictPlaceholder: string;
+  assistedRoleLabel: string;
+  assistedNeedLabel: string;
+  assistedNoteLabel: string;
+  assistedNotePlaceholder: string;
+  assistedSubmit: string;
+  assistedSubmitting: string;
+  assistedPrefillLabel: string;
+  prefillBhagalpurFarmer: string;
+  prefillBaramullaSenior: string;
+  prefillLucknowShelter: string;
+  errConnection: string;
+  errServer: string;
+  errValidationVoice: string;
+  errUnsupportedFile: string;
+  errRetryBtn: string;
   historyHeading: string;
   historyClear: string;
   historySchemesCount: (count: number) => string;
@@ -226,44 +246,67 @@ const EN: Translations = {
   visualDistrictPlaceholder: "e.g. Baramulla, Gaya, Shimla...",
   visualSubmit: "Find Winter Relief Schemes",
   roleFarmer: "Farmer",
-  roleWorker: "Daily-Wage Worker",
-  roleSenior: "Senior Citizen (60+)",
-  roleStudent: "Student / Unhoused",
-  needFrost: "Crop Frost Damage",
-  needShelter: "Night Shelter & Blankets",
-  needHeating: "Heating & LPG Subsidy",
-  needPension: "Pension or Free Ration",
-  demoHeading: "Try a Sample Profile",
-  demoTapHint: "Tap to load profile",
-  demoSubheading:
-    "No document handy? Preview instant cold-wave relief matching with a sample citizen case.",
-  demoFootnote:
-    "Works across all Indian States & UTs with live local weather and audio guidance.",
+  roleWorker: "Daily Wage Worker",
+  roleSenior: "Senior Citizen",
+  roleWidow: "Widow / Vulnerable Household",
+  roleHomeless: "Homeless / Night Shelter Seeker",
+  needFrost: "Crop Frost Relief",
+  needBlanket: "Blanket & Warmth Aid",
+  needShelter: "Night Shelter",
+  needPensionFuel: "Pension / Ration / Heating Fuel",
+  assistedHeading: "Quick Citizen Details",
+  assistedBadge: "Assisted Entry",
+  assistedSubheading:
+    "For a citizen, family member, or local volunteer — fill in details below to check relief schemes.",
+  assistedNameLabel: "Name (Optional)",
+  assistedNamePlaceholder: "e.g. Rameshwar Prasad",
+  assistedStateLabel: "State / UT",
+  assistedDistrictLabel: "District / Town",
+  assistedDistrictPlaceholder: "e.g. Bhagalpur, Baramulla, Lucknow",
+  assistedRoleLabel: "Role / Situation",
+  assistedNeedLabel: "Urgent Winter Need",
+  assistedNoteLabel: "Short Note (Optional)",
+  assistedNotePlaceholder: "e.g. Rabi wheat exposed to frost, elderly living alone...",
+  assistedSubmit: "Find Relief Schemes",
+  assistedSubmitting: "Finding schemes...",
+  assistedPrefillLabel: "Prefill an example:",
+  prefillBhagalpurFarmer: "Bhagalpur Farmer",
+  prefillBaramullaSenior: "Baramulla Senior",
+  prefillLucknowShelter: "Lucknow Night Shelter",
+  errConnection:
+    "We are having trouble connecting right now. Please check your internet and tap Retry.",
+  errServer:
+    "Our relief service is briefly busy. Please tap Retry in a moment.",
+  errValidationVoice:
+    "Please speak or type a few words about your location and winter need first.",
+  errUnsupportedFile:
+    "Please upload a JPG, JPEG, PNG, WEBP image, or PDF document.",
+  errRetryBtn: "Retry",
   historyHeading: "Recent Saved Relief Checks",
   historyClear: "Clear",
   historySchemesCount: (c) => `${c} schemes`,
   procTitleRunning: "Finding Your Winter Relief Schemes...",
   procTitleReady: "Your Winter Relief Plan is Ready",
-  procTitleFailed: "We couldn't finish this check",
-  procSubtitle: "Checking eligibility with live local weather",
-  procStep1Title: "Uploading securely",
-  procStep1Done: "Your request was received safely.",
-  procStep1Active: "Sending your information securely...",
-  procStep2Title: "Reading your details",
-  procStep2Done: "Profile and location identified.",
-  procStep2Active: "Reading district, state, and occupation...",
-  procStep2Error: "Processing interrupted",
-  procStep2Wait: "Waiting to begin...",
-  procStep3Title: "Checking weather & matching relief",
-  procStep3Done: "Verified schemes and voice brief are ready!",
-  procStep3Active: "Checking live local weather and matching official schemes...",
-  procStep3Error: "Processing interrupted",
-  procStep3Wait: "Waiting for your profile...",
+  procTitleFailed: "We couldn't finish this check right now",
+  procSubtitle: "Please wait a few seconds while we prepare your local relief plan",
+  procStep1Title: "Reading your request",
+  procStep1Done: "Citizen details and request received.",
+  procStep1Active: "Uploading and reading your request details...",
+  procStep2Title: "Checking local cold-wave weather",
+  procStep2Done: "Tonight's temperature and frost risk checked.",
+  procStep2Active: "Checking live local cold-wave weather...",
+  procStep2Error: "Could not complete this step",
+  procStep2Wait: "Next: checking local weather...",
+  procStep3Title: "Matching active relief schemes",
+  procStep3Done: "Verified schemes and audio guidance are ready.",
+  procStep3Active: "Matching eligible winter relief schemes...",
+  procStep3Error: "Could not complete matching",
+  procStep3Wait: "Next: matching official schemes...",
   procFailedTitle: "Check Temporarily Unavailable",
   procFriendlyError:
-    "We couldn't complete the check right now due to temporary high demand. Please tap Try Again.",
+    "We couldn't complete this check right now due to temporary high demand. Please tap Retry.",
   procTechnicalDetails: "Technical details",
-  procTryAgain: "Try Again",
+  procTryAgain: "Retry",
   langSwitchBanner: (l) => `Switched display language to ${l}.`,
   langSwitchRerunBtn: (l) => `Re-run schemes in ${l}`,
   resultsProfileHeading: "Citizen Profile",
@@ -407,39 +450,62 @@ const HI: Translations = {
   visualDistrictPlaceholder: "जैसे: बारामूला, गया, शिमला...",
   visualSubmit: "शीतकालीन राहत योजनाएं खोजें",
   roleFarmer: "किसान",
-  roleWorker: "दिहाड़ी मजदूर / श्रमिक",
-  roleSenior: "वरिष्ठ नागरिक (60+)",
-  roleStudent: "छात्र / आश्रयहीन",
-  needFrost: "पाला से फसल नुकसान",
-  needShelter: "रैन बसेरा एवं कंबल",
-  needHeating: "अलाव / उज्ज्वला LPG गैस",
-  needPension: "पेंशन या मुफ्त राशन",
-  demoHeading: "नमूना प्रोफ़ाइल आज़माएं",
-  demoTapHint: "प्रोफ़ाइल लोड करने के लिए दबाएं",
-  demoSubheading:
-    "अभी दस्तावेज़ पास नहीं है? किसी नमूना नागरिक केस के साथ तुरंत शीतलहर राहत मिलान देखें।",
-  demoFootnote:
-    "सभी भारतीय राज्यों व केंद्रशासित प्रदेशों में लाइव मौसम व ऑडियो गाइड के साथ उपलब्ध।",
+  roleWorker: "दिहाड़ी मजदूर",
+  roleSenior: "वरिष्ठ नागरिक",
+  roleWidow: "विधवा / संवेदनशील परिवार",
+  roleHomeless: "आश्रयहीन / रैन बसेरा आवश्यक",
+  needFrost: "फसल पाला राहत",
+  needBlanket: "कंबल एवं गर्म कपड़ा सहायता",
+  needShelter: "रैन बसेरा (रात्रि आश्रय)",
+  needPensionFuel: "पेंशन / राशन / ईंधन सहायता",
+  assistedHeading: "त्वरित नागरिक विवरण",
+  assistedBadge: "सहायक प्रविष्टि",
+  assistedSubheading:
+    "नागरिक, परिवार के सदस्य या स्थानीय स्वयंसेवक के लिए — योजनाएं खोजने हेतु नीचे विवरण भरें।",
+  assistedNameLabel: "नाम (वैकल्पिक)",
+  assistedNamePlaceholder: "जैसे: रामेश्वर प्रसाद",
+  assistedStateLabel: "राज्य / केंद्रशासित प्रदेश",
+  assistedDistrictLabel: "जिला / शहर",
+  assistedDistrictPlaceholder: "जैसे: भागलपुर, बारामूला, लखनऊ",
+  assistedRoleLabel: "स्थिति / पेशा",
+  assistedNeedLabel: "मुख्य शीतकालीन ज़रूरत",
+  assistedNoteLabel: "संक्षिप्त टिप्पणी (वैकल्पिक)",
+  assistedNotePlaceholder: "जैसे: पाला से रबी फसल प्रभावित, या अकेले रहने वाले बुजुर्ग...",
+  assistedSubmit: "राहत योजनाएं खोजें",
+  assistedSubmitting: "योजनाएं खोजी जा रही हैं...",
+  assistedPrefillLabel: "उदाहरण भरें:",
+  prefillBhagalpurFarmer: "भागलपुर किसान",
+  prefillBaramullaSenior: "बारामूला वरिष्ठ नागरिक",
+  prefillLucknowShelter: "लखनऊ रैन बसेरा",
+  errConnection:
+    "अभी सेवा से जुड़ने में समस्या आ रही है। कृपया अपना इंटरनेट जांचें और 'पुनः प्रयास करें' दबाएं।",
+  errServer:
+    "राहत मिलान सेवा अभी अस्थायी रूप से व्यस्त है। कृपया थोड़ी देर बाद 'पुनः प्रयास करें' दबाएं।",
+  errValidationVoice:
+    "कृपया पहले अपने स्थान और ठंड की ज़रूरत के बारे में कुछ शब्द बोलें या लिखें।",
+  errUnsupportedFile:
+    "कृपया JPG, JPEG, PNG, WEBP छवि या PDF दस्तावेज़ ही अपलोड करें।",
+  errRetryBtn: "पुनः प्रयास करें",
   historyHeading: "हाल ही में सहेजी गई जांच",
   historyClear: "साफ़ करें",
   historySchemesCount: (c) => `${c} योजनाएं`,
   procTitleRunning: "आपकी शीतकालीन राहत योजनाएं खोजी जा रही हैं...",
   procTitleReady: "आपकी शीतकालीन राहत योजना तैयार है",
   procTitleFailed: "यह जांच अभी पूरी नहीं हो सकी",
-  procSubtitle: "स्थानीय लाइव मौसम के साथ पात्रता की जांच",
-  procStep1Title: "सुरक्षित अपलोड",
-  procStep1Done: "आपका अनुरोध सुरक्षित प्राप्त हुआ।",
-  procStep1Active: "आपका विवरण सुरक्षित भेजा जा रहा है...",
-  procStep2Title: "विवरण पढ़ा जा रहा है",
-  procStep2Done: "प्रोफ़ाइल और स्थान की पहचान हो गई।",
-  procStep2Active: "जिला, राज्य और व्यवसाय पढ़ा जा रहा है...",
-  procStep2Error: "प्रोसेसिंग रुक गई",
-  procStep2Wait: "प्रारंभ होने की प्रतीक्षा...",
-  procStep3Title: "मौसम और योजनाओं का मिलान",
-  procStep3Done: "सत्यापित योजनाएं और ऑडियो गाइड तैयार हैं!",
-  procStep3Active: "लाइव मौसम जांचकर आधिकारिक योजनाएं चुनी जा रही हैं...",
-  procStep3Error: "प्रोसेसिंग रुक गई",
-  procStep3Wait: "प्रोफ़ाइल की प्रतीक्षा...",
+  procSubtitle: "कृपया कुछ सेकंड प्रतीक्षा करें, हम आपकी स्थानीय राहत सूची तैयार कर रहे हैं",
+  procStep1Title: "आपका अनुरोध पढ़ा जा रहा है",
+  procStep1Done: "नागरिक विवरण और अनुरोध सुरक्षित प्राप्त हुआ।",
+  procStep1Active: "आपका अनुरोध सुरक्षित भेजा और पढ़ा जा रहा है...",
+  procStep2Title: "स्थानीय शीतलहर मौसम की जांच",
+  procStep2Done: "आज रात का तापमान और पाला जोखिम जांचा गया।",
+  procStep2Active: "आपके क्षेत्र का लाइव शीतलहर मौसम जांचा जा रहा है...",
+  procStep2Error: "यह चरण पूरा नहीं हो सका",
+  procStep2Wait: "अगला: स्थानीय मौसम की जांच...",
+  procStep3Title: "सक्रिय राहत योजनाओं का मिलान",
+  procStep3Done: "सत्यापित योजनाएं और ऑडियो गाइड तैयार हैं।",
+  procStep3Active: "पात्र सरकारी राहत योजनाओं का मिलान हो रहा है...",
+  procStep3Error: "मिलान पूरा नहीं हो सका",
+  procStep3Wait: "अगला: सरकारी योजनाओं का मिलान...",
   procFailedTitle: "जांच अस्थायी रूप से उपलब्ध नहीं",
   procFriendlyError:
     "अस्थायी अधिक मांग के कारण हम अभी यह जांच पूरी नहीं कर सके। कृपया 'पुनः प्रयास करें' दबाएं।",
@@ -562,16 +628,40 @@ const BN: Translations = {
   visualStepC: "ধাপ C · রাজ্য / কেন্দ্রশাসিত অঞ্চল",
   visualSubmit: "শীতকালীন ত্রাণ খুঁজুন",
   roleFarmer: "কৃষক",
-  roleWorker: "দিনমজুর / শ্রমিক",
-  roleSenior: "প্রবীণ নাগরিক (৬০+)",
-  roleStudent: "ছাত্র / গৃহহীন",
+  roleWorker: "দিনমজুর",
+  roleSenior: "প্রবীণ নাগরিক",
+  roleWidow: "বিধবা / অসহায় পরিবার",
+  roleHomeless: "গৃহহীন / রাত্রি আশ্রয়প্রার্থী",
   needFrost: "শীতে ফসলের ক্ষতি",
-  needShelter: "রাত্রি আশ্রয় ও কম্বল",
-  needHeating: "হিট ও উজ্জ্বলা LPG",
-  needPension: "পেনশন বা বিনামূল্যে রেশন",
-  demoHeading: "একটি নমুনা প্রোফাইল দেখুন",
-  demoSubheading:
-    "হাতে নথি নেই? একটি নমুনা নাগরিক কেস দিয়ে তাৎক্ষণিক শৈত্যপ্রবাহ প্রকল্প মিলিয়ে দেখুন।",
+  needBlanket: "কম্বল ও গরম পোশাক সহায়তা",
+  needShelter: "রাত্রি আশ্রয়",
+  needPensionFuel: "পেনশন / রেশন / উজ্জ্বলা গ্যাস",
+  assistedHeading: "দ্রুত নাগরিক বিবরণ",
+  assistedBadge: "সহায়ক এন্ট্রি",
+  assistedSubheading:
+    "নাগরিক, পরিবারের সদস্য বা স্বেচ্ছাসেবকের জন্য — প্রকল্প খুঁজতে নিচের তথ্য পূরণ করুন।",
+  assistedNameLabel: "নাম (ঐচ্ছিক)",
+  assistedStateLabel: "রাজ্য / কেন্দ্রশাসিত অঞ্চল",
+  assistedDistrictLabel: "জেলা / শহর",
+  assistedRoleLabel: "পেশা / পরিস্থিতি",
+  assistedNeedLabel: "জরুরি শীতকালীন প্রয়োজন",
+  assistedNoteLabel: "সংক্ষিপ্ত তথ্য (ঐচ্ছিক)",
+  assistedSubmit: "ত্রাণ প্রকল্প খুঁজুন",
+  assistedSubmitting: "খোঁজা হচ্ছে...",
+  assistedPrefillLabel: "উদাহরণ পূরণ করুন:",
+  prefillBhagalpurFarmer: "ভাগলপুর কৃষক",
+  prefillBaramullaSenior: "বারামুল্লা প্রবীণ",
+  prefillLucknowShelter: "লখনউ রাত্রি আশ্রয়",
+  errConnection:
+    "এই মুহূর্তে সংযোগে সমস্যা হচ্ছে। অনুগ্রহ করে ইন্টারনেট পরীক্ষা করে আবার চেষ্টা করুন।",
+  errServer:
+    "সেবাটি সাময়িকভাবে ব্যস্ত। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।",
+  errValidationVoice:
+    "দয়া করে আপনার এলাকা ও শীতকালীন প্রয়োজনের কথা বলুন বা লিখুন।",
+  errRetryBtn: "আবার চেষ্টা করুন",
+  procStep1Title: "আপনার অনুরোধ পড়া হচ্ছে",
+  procStep2Title: "স্থানীয় শৈত্যপ্রবাহ আবহাওয়া যাচাই",
+  procStep3Title: "সক্রিয় ত্রাণ প্রকল্প মিলানো হচ্ছে",
   procFriendlyError:
     "সাময়িক অতিরিক্ত চাহিদার কারণে এখনই যাচাই সম্পন্ন করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।",
   procTechnicalDetails: "প্রযুক্তিগত বিবরণ",
@@ -638,15 +728,39 @@ const TA: Translations = {
   visualSubmit: "திட்டங்களைக் கண்டறியவும்",
   roleFarmer: "விவசாயி",
   roleWorker: "தினக்கூலி தொழிலாளர்",
-  roleSenior: "மூத்த குடிமகன் (60+)",
-  roleStudent: "மாணவர் / வீடற்றவர்",
-  needFrost: "பனி பயிர் சேதம்",
-  needShelter: "இரவு தங்குமிடம் & போர்வை",
-  needHeating: "சூடு & உஜ்வாலா LPG",
-  needPension: "ஓய்வூதியம் / இலவச ரேஷன்",
-  demoHeading: "மாதிரி சுயவிவரத்தை முயற்சிக்கவும்",
-  demoSubheading:
-    "ஆவணம் கையில் இல்லையா? மாதிரி குடிமகன் விவரத்துடன் உடனடி நிவாரணத் திட்டங்களைப் பாருங்கள்.",
+  roleSenior: "மூத்த குடிமகன்",
+  roleWidow: "விதவை / பாதிக்கப்பட்ட குடும்பம்",
+  roleHomeless: "வீடற்றவர் / இரவு தங்குமிடம்",
+  needFrost: "பனி பயிர் நிவாரணம்",
+  needBlanket: "போர்வை & கதகதப்பு உதவி",
+  needShelter: "இரவு தங்குமிடம்",
+  needPensionFuel: "ஓய்வூதியம் / ரேஷன் / எரிவாயு",
+  assistedHeading: "விரைவு குடிமகன் விவரங்கள்",
+  assistedBadge: "உதவி பதிவு",
+  assistedSubheading:
+    "குடிமகன், குடும்பத்தினர் அல்லது தன்னார்வலர் — திட்டங்களைப் பெற விவரங்களை உள்ளிடவும்.",
+  assistedNameLabel: "பெயர் (விருப்பம்)",
+  assistedStateLabel: "மாநிலம் / யூனியன் பிரதேசம்",
+  assistedDistrictLabel: "மாவட்டம் / நகரம்",
+  assistedRoleLabel: "நிலை / தொழில்",
+  assistedNeedLabel: "அவசர குளிர்கால தேவை",
+  assistedNoteLabel: "குறிப்பு (விருப்பம்)",
+  assistedSubmit: "நிவாரணத் திட்டங்களைக் காண்க",
+  assistedSubmitting: "தேடுகிறது...",
+  assistedPrefillLabel: "எடுத்துக்காட்டை நிரப்பவும்:",
+  prefillBhagalpurFarmer: "பாகல்பூர் விவசாயி",
+  prefillBaramullaSenior: "பாரமுல்லா மூத்தவர்",
+  prefillLucknowShelter: "லக்னோ இரவு தங்குமிடம்",
+  errConnection:
+    "இப்போது இணைப்பில் சிக்கல் உள்ளது. இணையத்தைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.",
+  errServer:
+    "சேவை தற்காலிகமாக பரபரப்பாக உள்ளது. சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.",
+  errValidationVoice:
+    "முதலில் உங்கள் ஊர் மற்றும் குளிர்காலத் தேவையைப் பேசவும் அல்லது தட்டச்சு செய்யவும்.",
+  errRetryBtn: "மீண்டும் முயற்சி",
+  procStep1Title: "உங்கள் கோரிக்கையைப் படிக்கிறது",
+  procStep2Title: "உள்ளூர் குளிரலை வானிலை சரிபார்ப்பு",
+  procStep3Title: "செயலில் உள்ள திட்டங்களைப் பொருத்துகிறது",
   procFriendlyError:
     "தற்காலிக அதிக தேவையின் காரணமாக இந்த சரிபார்ப்பை முடிக்க முடியவில்லை. தயவுசெய்து மீண்டும் முயற்சிக்கவும்.",
   procTechnicalDetails: "தொழில்நுட்ப விவரங்கள்",
@@ -713,15 +827,39 @@ const TE: Translations = {
   visualSubmit: "పథకాలను కనుగొనండి",
   roleFarmer: "రైతు",
   roleWorker: "రోజువారీ కూలీ",
-  roleSenior: "సీనియర్ సిటిజన్ (60+)",
-  roleStudent: "విద్యార్థి / నిరాశ్రయులు",
-  needFrost: "మంచు పంట నష్టం",
-  needShelter: "రాత్రి ఆశ్రయం & దుప్పట్లు",
-  needHeating: "వెచ్చదనం & ఉజ్వల LPG",
-  needPension: "పెన్షన్ లేదా ఉచిత రేషన్",
-  demoHeading: "నమూనా ప్రొఫైల్‌ను ప్రయత్నించండి",
-  demoSubheading:
-    "చేతిలో పత్రం లేదా? నమూనా పౌర కేసుతో తక్షణ శీతాకాల సహాయ పథకాలను చూడండి.",
+  roleSenior: "సీనియర్ సిటిజన్",
+  roleWidow: "వితంతువు / బలహీన కుటుంబం",
+  roleHomeless: "నిరాశ్రయులు / రాత్రి ఆశ్రయం",
+  needFrost: "మంచు పంట నష్టపరిహారం",
+  needBlanket: "దుప్పట్లు & వెచ్చదనం సహాయం",
+  needShelter: "రాత్రి ఆశ్రయం",
+  needPensionFuel: "పెన్షన్ / రేషన్ / LPG ఇంధనం",
+  assistedHeading: "త్వరిత పౌర వివరాలు",
+  assistedBadge: "సహాయక నమోదు",
+  assistedSubheading:
+    "పౌరుడు, కుటుంబ సభ్యుడు లేదా వాలంటీర్ కోసం — పథకాలను చూడటానికి వివరాలు నమోదు చేయండి.",
+  assistedNameLabel: "పేరు (ఐచ్ఛికం)",
+  assistedStateLabel: "రాష్ట్రం / కేంద్రపాలిత ప్రాంతం",
+  assistedDistrictLabel: "జిల్లా / పట్టణం",
+  assistedRoleLabel: "పాత్ర / పరిస్థితి",
+  assistedNeedLabel: "అత్యవసర శీతాకాల అవసరం",
+  assistedNoteLabel: "చిన్న గమనిక (ఐచ్ఛికం)",
+  assistedSubmit: "సహాయ పథకాలను వెతకండి",
+  assistedSubmitting: "వెతుకుతోంది...",
+  assistedPrefillLabel: "ఉదాహరణ పూరించండి:",
+  prefillBhagalpurFarmer: "భాగల్పూర్ రైతు",
+  prefillBaramullaSenior: "బారాముల్లా సీనియర్",
+  prefillLucknowShelter: "లక్నో రాత్రి ఆశ్రయం",
+  errConnection:
+    "ప్రస్తుతం కనెక్ట్ అవ్వడంలో సమస్య ఉంది. దయచేసి ఇంటర్నెట్ తనిఖీ చేసి మళ్ళీ ప్రయత్నించండి.",
+  errServer:
+    "సహాయ సేవ తాత్కాలికంగా బిజీగా ఉంది. దయచేసి కాసేపట్లో మళ్ళీ ప్రయత్నించండి.",
+  errValidationVoice:
+    "దయచేసి ముందుగా మీ ప్రాంతం మరియు శీతాకాల అవసరం గురించి మాట్లాడండి లేదా టైప్ చేయండి.",
+  errRetryBtn: "మళ్ళీ ప్రయత్నించండి",
+  procStep1Title: "మీ అభ్యర్థనను చదువుతోంది",
+  procStep2Title: "స్థానిక చలిగాలుల వాతావరణ తనిఖీ",
+  procStep3Title: "చురుకైన సహాయ పథకాలను జతచేస్తోంది",
   procFriendlyError:
     "తాత్కాలిక అధిక డిమాండ్ కారణంగా ఇప్పుడు ఈ తనిఖీని పూర్తి చేయలేకపోయాము. దయచేసి మళ్ళీ ప్రయత్నించండి.",
   procTechnicalDetails: "సాంకేతిక వివరాలు",
@@ -788,15 +926,39 @@ const MR: Translations = {
   visualSubmit: "हिवाळी मदत योजना शोधा",
   roleFarmer: "शेतकरी",
   roleWorker: "रोजंदारी कामगार",
-  roleSenior: "ज्येष्ठ नागरिक (60+)",
-  roleStudent: "विद्यार्थी / बेघर",
-  needFrost: "थंडीमुळे पीक नुकसान",
-  needShelter: "रात्र निवारा व ब्लँकेट",
-  needHeating: "उबदारपणा व उज्ज्वला LPG",
-  needPension: "पेन्शन किंवा मोफत रेशन",
-  demoHeading: "नमुना प्रोफाइल वापरून पहा",
-  demoSubheading:
-    "कागदपत्र जवळ नाही का? नमुना नागरिक माहितीसह तात्काळ हिवाळी मदत योजना पहा.",
+  roleSenior: "ज्येष्ठ नागरिक",
+  roleWidow: "विधवा / गरजू कुटुंब",
+  roleHomeless: "बेघर / रात्र निवारा गरज",
+  needFrost: "पीक थंडी नुकसान मदत",
+  needBlanket: "ब्लँकेट व उबदार मदत",
+  needShelter: "रात्र निवारा",
+  needPensionFuel: "पेन्शन / रेशन / उज्ज्वला गॅस",
+  assistedHeading: "त्वरित नागरिक तपशील",
+  assistedBadge: "सहायक नोंदणी",
+  assistedSubheading:
+    "नागरिक, कुटुंबीय किंवा स्वयंसेवकासाठी — योजना शोधण्याकरिता खालील माहिती भरा.",
+  assistedNameLabel: "नाव (ऐच्छिक)",
+  assistedStateLabel: "राज्य / केंद्रशासित प्रदेश",
+  assistedDistrictLabel: "जिल्हा / शहर",
+  assistedRoleLabel: "स्थिती / व्यवसाय",
+  assistedNeedLabel: "तातडीची हिवाळी गरज",
+  assistedNoteLabel: "संक्षिप्त टीप (ऐच्छिक)",
+  assistedSubmit: "मदत योजना शोधा",
+  assistedSubmitting: "शोधत आहे...",
+  assistedPrefillLabel: "उदाहरण भरा:",
+  prefillBhagalpurFarmer: "भागलपूर शेतकरी",
+  prefillBaramullaSenior: "बारामुल्ला ज्येष्ठ नागरिक",
+  prefillLucknowShelter: "लखनौ रात्र निवारा",
+  errConnection:
+    "सध्या सेवेशी संपर्क साधण्यात अडचण येत आहे. कृपया इंटरनेट तपासा आणि पुन्हा प्रयत्न करा.",
+  errServer:
+    "मदत योजना सेवा सध्या तात्पुरती व्यस्त आहे. कृपया थोड्या वेळाने पुन्हा प्रयत्न करा.",
+  errValidationVoice:
+    "कृपया आधी तुमचे ठिकाण आणि हिवाळी गरजेबद्दल काही शब्द बोला किंवा लिहा.",
+  errRetryBtn: "पुन्हा प्रयत्न करा",
+  procStep1Title: "तुमची विनंती वाचली जात आहे",
+  procStep2Title: "स्थानिक थंडीचे हवामान तपासणी",
+  procStep3Title: "सक्रिय मदत योजना जुळवल्या जात आहेत",
   procFriendlyError:
     "तात्पुरत्या जास्त मागणीमुळे ही तपासणी पूर्ण होऊ शकली नाही. कृपया पुन्हा प्रयत्न करा.",
   procTechnicalDetails: "तांत्रिक तपशील",

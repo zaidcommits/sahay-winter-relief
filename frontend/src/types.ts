@@ -13,7 +13,7 @@ export type SchemeCategory =
 export type SchemeStatusTag = "CLOSING SOON" | "ACTIVE" | "WINTER 24x7";
 
 export interface IntakeHints {
-  source: "upload" | "voice" | "visual" | "demo";
+  source: "upload" | "voice" | "visual";
   role?: string;
   need?: string;
   state?: string;
@@ -115,24 +115,36 @@ export interface DailyForecastPoint {
   maxTempC: number;
 }
 
-export interface DemoPersona {
+export type AssistedRoleId =
+  | "farmer"
+  | "worker"
+  | "senior"
+  | "widow"
+  | "homeless";
+
+export type AssistedNeedId =
+  | "frost"
+  | "blanket"
+  | "shelter"
+  | "pension_fuel";
+
+export interface AssistedExamplePreset {
   id: string;
-  title: string;
-  subtitle: string;
-  badge: string;
-  tempBadge: string;
-  roleLine: string;
-  locationNeedLine: string;
-  filename: string;
-  refId: string;
-  citizenName: string;
-  district: string;
+  name: string;
   state: string;
-  occupation: string;
-  annualIncomeInr: string;
-  category: string;
-  documentType: string;
-  extraNote: string;
+  district: string;
+  roleId: AssistedRoleId;
+  needId: AssistedNeedId;
+  note: string;
+}
+
+export interface AssistedCitizenSubmission {
+  name?: string;
+  state: string;
+  district?: string;
+  roleValue: string;
+  needValue: string;
+  note?: string;
 }
 
 export interface SavedReliefEntry {

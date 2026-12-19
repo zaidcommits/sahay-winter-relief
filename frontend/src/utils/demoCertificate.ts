@@ -1,5 +1,3 @@
-import type { DemoPersona } from "../types";
-
 const CANVAS_WIDTH = 900;
 const CANVAS_HEIGHT = 540;
 const JPEG_QUALITY = 0.82;
@@ -87,70 +85,13 @@ async function canvasToJpegFile(
     canvas.toBlob(
       (b) => {
         if (b && b.size > 0) resolve(b);
-        else reject(new Error("Failed to export certificate JPEG."));
+        else reject(new Error("Failed to prepare request image."));
       },
       "image/jpeg",
       JPEG_QUALITY
     );
   });
   return new File([blob], safeName, { type: "image/jpeg" });
-}
-
-export async function generatePersonaCertificateFile(
-  persona: DemoPersona
-): Promise<File> {
-  const canvas = document.createElement("canvas");
-  canvas.width = CANVAS_WIDTH;
-  canvas.height = CANVAS_HEIGHT;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Unable to initialize HTML5 canvas.");
-
-  drawCardFrame(
-    ctx,
-    canvas.width,
-    canvas.height,
-    "GOVERNMENT CITIZEN WELFARE & RELIEF RECORD (SAMPLE)",
-    persona.documentType.toUpperCase(),
-    `Certificate Ref ID: ${persona.refId}   |   Issued: 15-12-2026`
-  );
-
-  const rows: Array<[string, string]> = [
-    ["Citizen Name", persona.citizenName],
-    ["District", persona.district],
-    ["State", persona.state],
-    ["Occupation", persona.occupation],
-    ["Annual Income (INR)", `Rs. ${persona.annualIncomeInr} /-`],
-    ["Category", persona.category],
-    ["Record Notes", persona.extraNote],
-  ];
-
-  let y = 172;
-  rows.forEach(([label, value], idx) => {
-    if (idx % 2 === 0) {
-      ctx.fillStyle = "#f1f5f9";
-      ctx.fillRect(44, y - 24, canvas.width - 88, 38);
-    }
-    ctx.fillStyle = "#475569";
-    ctx.font = "bold 15px sans-serif";
-    ctx.fillText(`${label}:`, 64, y);
-
-    ctx.fillStyle = "#0f172a";
-    ctx.font = "bold 17px sans-serif";
-    ctx.fillText(value, 285, y);
-    y += 44;
-  });
-
-  ctx.strokeStyle = "#0369a1";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(635, 444, 215, 56);
-  ctx.fillStyle = "#0369a1";
-  ctx.font = "bold 13px sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText("VERIFIED DEMO SPECIMEN", 742, 468);
-  ctx.font = "12px sans-serif";
-  ctx.fillText(`${persona.district}, ${persona.state}`, 742, 488);
-
-  return canvasToJpegFile(canvas, persona.filename);
 }
 
 export async function generateVoiceIntakeFile(
@@ -173,7 +114,7 @@ export async function generateVoiceIntakeFile(
     canvas.height,
     "SAHAY.AI CITIZEN VOICE INTAKE DECLARATION",
     "CITIZEN VOICE RELIEF REQUEST",
-    `Intake Mode: Voice / Speech (${languageCode.toUpperCase()})   |   Date: 17-12-2026`
+    `Intake Mode: Voice / Speech (${languageCode.toUpperCase()})   |   Sahay.AI`
   );
 
   ctx.fillStyle = "#0f172a";
@@ -207,10 +148,12 @@ export async function generateVoiceIntakeFile(
 }
 
 export async function generateVisualIntakeFile(params: {
+  citizenName?: string;
   roleLabel: string;
   needLabel: string;
   stateName: string;
   districtHint?: string;
+  note?: string;
 }): Promise<File> {
   const canvas = document.createElement("canvas");
   canvas.width = CANVAS_WIDTH;
@@ -222,38 +165,43 @@ export async function generateVisualIntakeFile(params: {
     ctx,
     canvas.width,
     canvas.height,
-    "SAHAY.AI EASY VISUAL CITIZEN INTAKE CARD",
-    "CITIZEN VISUAL RELIEF DECLARATION",
-    `Intake Mode: Picture Tap Selection   |   Date: 17-12-2026`
+    "SAHAY.AI ASSISTED CITIZEN WINTER RELIEF ENTRY",
+    "CITIZEN RELIEF ASSISTANCE REQUEST",
+    `Intake Mode: Assisted / Visual Entry   |   State: ${params.stateName}`
   );
 
+  const summaryNote = params.note?.trim()
+    ? params.note.trim()
+    : `${params.roleLabel} in ${
+        params.districtHint ? `${params.districtHint}, ` : ""
+      }${params.stateName} seeking ${params.needLabel}`;
+
   const rows: Array<[string, string]> = [
-    ["Document Type", "Citizen Visual Intake Card"],
-    ["Citizen Role / Occupation", params.roleLabel],
-    ["Primary Winter Relief Need", params.needLabel],
+    ["Document Type", "Assisted Citizen Relief Request"],
+    ["Citizen Name", params.citizenName?.trim() || "Not specified"],
+    ["Citizen Role / Situation", params.roleLabel],
+    ["Urgent Winter Need", params.needLabel],
     ["State / Union Territory", params.stateName],
-    ["District / City", params.districtHint || "State Capital / Default"],
-    [
-      "Summary Note",
-      `${params.roleLabel} in ${params.stateName} seeking ${params.needLabel}`,
-    ],
+    ["District / Town", params.districtHint?.trim() || "State Default"],
+    ["Additional Note", summaryNote.slice(0, 72)],
   ];
 
-  let y = 182;
+  let y = 174;
   rows.forEach(([label, value], idx) => {
     if (idx % 2 === 0) {
       ctx.fillStyle = "#f1f5f9";
-      ctx.fillRect(46, y - 24, canvas.width - 92, 40);
+      ctx.fillRect(46, y - 24, canvas.width - 92, 38);
     }
     ctx.fillStyle = "#475569";
     ctx.font = "bold 15px sans-serif";
     ctx.fillText(`${label}:`, 64, y);
 
     ctx.fillStyle = "#0f172a";
-    ctx.font = "bold 17px sans-serif";
+    ctx.font =
+      'bold 16px "Noto Sans Devanagari", "Plus Jakarta Sans", sans-serif';
     ctx.fillText(value, 310, y);
-    y += 48;
+    y += 46;
   });
 
-  return canvasToJpegFile(canvas, `visual_intake_${Date.now()}.jpg`);
+  return canvasToJpegFile(canvas, "citizen_relief_intake.jpg");
 }

@@ -5,7 +5,7 @@ import {
   FileSearch,
   Loader2,
   RotateCcw,
-  ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 import { useI18n } from "../i18n/translations";
 import type { JobRecord, LanguageCode } from "../types";
@@ -15,6 +15,7 @@ interface CitizenProcessingViewProps {
   job: JobRecord | null;
   uploadPhase: "requesting" | "uploading" | "polling";
   onRetry: () => void;
+  onStartOver?: () => void;
 }
 
 type StepState = "pending" | "active" | "done" | "error";
@@ -25,31 +26,25 @@ function getPlainStepStates(
 ): { states: [StepState, StepState, StepState]; percent: number } {
   if (!job) {
     return {
-      states: [
-        uploadPhase === "requesting" || uploadPhase === "uploading"
-          ? "active"
-          : "done",
-        "pending",
-        "pending",
-      ],
-      percent: uploadPhase === "requesting" ? 16 : 32,
+      states: ["active", "pending", "pending"],
+      percent: uploadPhase === "requesting" ? 20 : 38,
     };
   }
 
   switch (job.status) {
     case "PENDING":
-      return { states: ["done", "active", "pending"], percent: 54 };
+      return { states: ["active", "pending", "pending"], percent: 54 };
     case "PARSED":
-      return { states: ["done", "done", "active"], percent: 82 };
+      return { states: ["done", "active", "pending"], percent: 78 };
     case "COMPLETED":
       return { states: ["done", "done", "done"], percent: 100 };
     case "FAILED":
       if (job.parsed_profile) {
         return { states: ["done", "done", "error"], percent: 100 };
       }
-      return { states: ["done", "error", "pending"], percent: 54 };
+      return { states: ["error", "pending", "pending"], percent: 54 };
     default:
-      return { states: ["active", "pending", "pending"], percent: 25 };
+      return { states: ["active", "pending", "pending"], percent: 28 };
   }
 }
 
@@ -58,6 +53,7 @@ export function CitizenProcessingView({
   job,
   uploadPhase,
   onRetry,
+  onStartOver,
 }: CitizenProcessingViewProps) {
   const t = useI18n(language);
   const { states, percent } = getPlainStepStates(job, uploadPhase);
@@ -66,9 +62,14 @@ export function CitizenProcessingView({
   const steps = [
     {
       title: t.procStep1Title,
-      subtitle: s1 === "done" ? t.procStep1Done : t.procStep1Active,
+      subtitle:
+        s1 === "done"
+          ? t.procStep1Done
+          : s1 === "error"
+          ? t.procStep2Error
+          : t.procStep1Active,
       state: s1,
-      icon: <ShieldCheck className="w-5 h-5" />,
+      icon: <FileSearch className="w-5 h-5" />,
     },
     {
       title: t.procStep2Title,
@@ -81,7 +82,7 @@ export function CitizenProcessingView({
           ? t.procStep2Error
           : t.procStep2Wait,
       state: s2,
-      icon: <FileSearch className="w-5 h-5" />,
+      icon: <CloudSun className="w-5 h-5" />,
     },
     {
       title: t.procStep3Title,
@@ -94,7 +95,7 @@ export function CitizenProcessingView({
           ? t.procStep3Error
           : t.procStep3Wait,
       state: s3,
-      icon: <CloudSun className="w-5 h-5" />,
+      icon: <Sparkles className="w-5 h-5" />,
     },
   ];
 
@@ -103,14 +104,14 @@ export function CitizenProcessingView({
   return (
     <section className="no-print arctic-card p-5 sm:p-6 space-y-5">
       <div>
-        <h2 className="text-lg sm:text-xl font-semibold tracking-[-0.2px] text-[#181C21]">
+        <h2 className="text-lg sm:text-xl font-semibold tracking-[-0.2px] leading-relaxed text-[#181C21]">
           {isFailed
             ? t.procTitleFailed
             : job?.status === "COMPLETED"
             ? t.procTitleReady
             : t.procTitleRunning}
         </h2>
-        <p className="text-xs sm:text-sm text-[#44474D] mt-0.5">
+        <p className="text-xs sm:text-sm text-[#44474D] mt-0.5 leading-relaxed">
           {t.procSubtitle}
         </p>
       </div>
@@ -129,9 +130,9 @@ export function CitizenProcessingView({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        {steps.map((step) => (
+        {steps.map((step, idx) => (
           <div
-            key={step.title}
+            key={idx}
             className={`rounded-[12px] border p-4 transition-all duration-150 ${
               step.state === "done"
                 ? "border-[#006C4A]/30 bg-[#E6F7F0]/60"
@@ -154,8 +155,8 @@ export function CitizenProcessingView({
                   <span className="text-[#5B5E65]">{step.icon}</span>
                 )}
               </div>
-              <div>
-                <p className="text-sm font-semibold text-[#181C21]">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold leading-relaxed text-[#181C21]">
                   {step.title}
                 </p>
                 <p
@@ -174,12 +175,12 @@ export function CitizenProcessingView({
       </div>
 
       {isFailed && (
-        <div className="rounded-[12px] border border-[#BF0715]/30 bg-[#FFEDEA] p-4 space-y-3">
+        <div className="rounded-[12px] border border-[#BF0715]/30 bg-[#FFEDEA] p-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex items-start gap-3">
               <AlertTriangle className="w-5 h-5 text-[#BF0715] shrink-0 mt-0.5" />
               <div>
-                <p className="text-sm font-semibold text-[#93000A]">
+                <p className="text-sm font-semibold text-[#93000A] leading-relaxed">
                   {t.procFailedTitle}
                 </p>
                 <p className="text-sm text-[#93000A] mt-0.5 leading-relaxed">
@@ -187,26 +188,26 @@ export function CitizenProcessingView({
                 </p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={onRetry}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-[8px] text-sm font-semibold bg-[#BF0715] hover:bg-[#93000A] text-white shrink-0 transition-colors duration-150 cursor-pointer"
-            >
-              <RotateCcw className="w-4 h-4" />
-              {t.procTryAgain}
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              {onStartOver && (
+                <button
+                  type="button"
+                  onClick={onStartOver}
+                  className="inline-flex items-center justify-center px-3.5 py-2 rounded-[8px] text-xs font-semibold border border-[#BF0715]/30 bg-white hover:bg-[#FFEDEA] text-[#93000A] transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#BF0715]"
+                >
+                  {t.footerReset}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onRetry}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-[8px] text-sm font-semibold bg-[#BF0715] hover:bg-[#93000A] text-white shrink-0 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#BF0715]"
+              >
+                <RotateCcw className="w-4 h-4" />
+                {t.errRetryBtn}
+              </button>
+            </div>
           </div>
-
-          {job?.error && (
-            <details className="text-xs text-[#93000A]/85 border-t border-[#BF0715]/20 pt-2">
-              <summary className="cursor-pointer font-semibold select-none">
-                {t.procTechnicalDetails}
-              </summary>
-              <p className="mt-1.5 font-mono break-words bg-white/60 rounded-[8px] p-2.5 border border-[#BF0715]/20">
-                {job.error}
-              </p>
-            </details>
-          )}
         </div>
       )}
     </section>
