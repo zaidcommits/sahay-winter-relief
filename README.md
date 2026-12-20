@@ -2,7 +2,7 @@
 
 **A multilingual winter relief navigator built on serverless AWS.**
 
-[Live App (AWS)](https://law5nej6k2hjwgqfrxbptakolq0atoem.lambda-url.ap-southeast-2.on.aws/) · [Demo Video][(https://youtu.be/kJ192B0sRqs)] · Built for **WeMakeDevs × AWS Winter Hacks 2026** by **IAM ELITE**
+[Live App (AWS)](https://law5nej6k2hjwgqfrxbptakolq0atoem.lambda-url.ap-southeast-2.on.aws/) · [Demo Video](https://youtu.be/kJ192B0sRqs) · Built for **WeMakeDevs × AWS Winter Hacks 2026** by **IAM ELITE**
 
 
 ---
